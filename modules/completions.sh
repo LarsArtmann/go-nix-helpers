@@ -83,12 +83,12 @@ go_standard_install_completions() {
     fi
   done
 
-  if [ "''${#args[@]}" -eq 0 ]; then
+  if [ "${#args[@]}" -eq 0 ]; then
     echo "go-standard: $name $word gave no script for any shell; no completion is installed." >&2
     return 0
   fi
 
-  installShellCompletion --cmd "$name" "''${args[@]}"
+  installShellCompletion --cmd "$name" "${args[@]}"
 }
 
 # _go_standard_completion_parses SHELL FILE — whether the shell that would load
