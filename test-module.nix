@@ -2000,13 +2000,14 @@ in
     lack "identical scripts" installed "--cmd"
 
     # 4. a script its own shell rejects: the build fails, nothing is installed
+    #    (a bash case statement that is no copy of the bash script)
     COMPLETION_DIR=$(mktemp -d)
     printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
     printf '%s\n' "$ZSH_SCRIPT" > "$COMPLETION_DIR/zsh"
-    printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/fish"
+    printf 'case "$x" in\n    git)\n        echo one ;;\nesac\n' > "$COMPLETION_DIR/fish"
     leg "a script its shell rejects fails the build" --completion 1
-    want "rejected script" err "script fish rejects"
-    want "rejected script" err "Unexpected"
+    want "rejected script" err "wrote a script fish rejects:"
+    want "rejected script" err "Fix the binary's fish completion"
     lack "rejected script" installed "--cmd"
 
     # 5. a shell the binary fails on is skipped with a warning
