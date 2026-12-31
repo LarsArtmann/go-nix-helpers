@@ -1901,18 +1901,21 @@ in
   # defects the guard exists for: one script for every shell
   # (projects-management-automation, 2026-11-18 to 2026-12-31: fish printed a
   # syntax error at every start) and a script its own shell rejects.
-  completionFake = pkgs.writeShellScript "fake-completion" ''
-    echo "$1 $2" >> "$COMPLETION_DIR/calls"
-    cat "$COMPLETION_DIR/$2"
-  '';
-
-  completionGuard = pkgs.runCommand "test-module-completion-guard" {
-    nativeBuildInputs = [
-      pkgs.zsh
-      pkgs.fish
-      pkgs.diffutils
-    ];
-  } ''
+  completionGuard =
+    let
+      # Answers `WORD SHELL` from files on disk and records every call.
+      completionFake = pkgs.writeShellScript "fake-completion" ''
+        echo "$1 $2" >> "$COMPLETION_DIR/calls"
+        cat "$COMPLETION_DIR/$2"
+      '';
+    in
+    pkgs.runCommand "test-module-completion-guard" {
+      nativeBuildInputs = [
+        pkgs.zsh
+        pkgs.fish
+        pkgs.diffutils
+      ];
+    } ''
     set -u
     installShellCompletion() { printf '%s\n' "$@" >> "$COMPLETION_DIR/installed"; }
     source ${./modules/completions.sh}
