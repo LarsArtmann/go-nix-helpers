@@ -1097,9 +1097,57 @@ let
       in
       hasInstallShellFiles
     ) "installShellFiles in nativeBuildInputs")
-    (assertCheck "buildFlags accepts custom flags" (
-      buildFlagsCfg.packages ? default
-    ) "packages.default with custom buildFlags")
+    # --- Completion guard: scripts are generated, parsed and checked ----------
+    # modules/completions.sh does the work (its behaviour is proven by the
+    # completionGuard check); postInstall must hand it the binary, the
+    # completion word and the command name, and the shells that parse the
+    # scripts must be on the builder's PATH.
+    (assertCheck "enableCompletions: postInstall sources completions.sh" (
+      let
+        pkg = completionsCfg.packages.default;
+        postInstall = pkg.postInstall or pkg.drvAttrs.postInstall or "";
+      in
+      lib.hasInfix "source " postInstall && lib.hasInfix "completions.sh" postInstall
+    ) "source of modules/completions.sh in postInstall")
+    (assertCheck "enableCompletions: installer gets binary, word and name" (
+      let
+        pkg = completionsCfg.packages.default;
+        postInstall = pkg.postInstall or pkg.drvAttrs.postInstall or "";
+      in
+      lib.hasInfix
+        "go_standard_install_completions \"$out/bin/test-project\" \"--completion\" \"test-project\""
+        postInstall
+    ) "installer call in postInstall")
+    (assertCheck "subcommand completionStyle hands its word to the installer" (
+      let
+        pkg = cobraCompletionsCfg.packages.default;
+        postInstall = pkg.postInstall or pkg.drvAttrs.postInstall or "";
+      in
+      lib.hasInfix
+        "go_standard_install_completions \"$out/bin/test-project\" \"completion\" \"test-project\""
+        postInstall
+    ) "completion word in the installer call")
+    (assertCheck "enableCompletions: zsh and fish parse on the builder PATH" (
+      let
+        pkg = completionsCfg.packages.default;
+        names = map (x: x.pname or x.name or "") (
+          pkg.nativeBuildInputs or pkg.drvAttrs.nativeBuildInputs or [ ]
+        );
+      in
+      builtins.elem "zsh" names && builtins.elem "fish" names
+    ) "zsh and fish in nativeBuildInputs")
+    (assertCheck "enableCompletions=false carries no completion code" (
+      let
+        pkg = psCfg.packages.default;
+        postInstall = pkg.postInstall or pkg.drvAttrs.postInstall or "";
+        names = map (x: x.pname or x.name or "") (
+          pkg.nativeBuildInputs or pkg.drvAttrs.nativeBuildInputs or [ ]
+        );
+      in
+      !lib.hasInfix "go_standard_install_completions" postInstall
+      && !(builtins.elem "zsh" names)
+      && !(builtins.elem "fish" names)
+    ) "no installer and no shells without enableCompletions")
     # --- Behavioral: buildFlags reaches derivation (M7) -------------------
     (assertCheck "buildFlags reaches derivation" (
       let
@@ -1371,7 +1419,8 @@ let
       (goEnvCfg.packages.default.GOEXPERIMENT or null) == "jsonv2"
     ) "GOEXPERIMENT=jsonv2 in derivation env")
     (assertCheck "cgoEnabled=false reaches package build env" (
-      (goEnvCfg.packages.default.CGO_ENABLED or null) == "0"
+      # nixpkgs' buildGoModule coerces the env value to an int (lib.toInt).
+      toString (goEnvCfg.packages.default.CGO_ENABLED or null) == "0"
     ) "CGO_ENABLED=0 in derivation env")
     (assertCheck "goExperiment reaches devShell" (
       (goEnvCfg.devShells.default.GOEXPERIMENT or null) == "jsonv2"
