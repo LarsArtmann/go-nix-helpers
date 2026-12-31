@@ -197,7 +197,7 @@
           checks = {
             inherit (tests) autoDiscovery explicitOnly;
             inherit (tests) verify;
-            inherit (moduleTests) moduleTest moduleTestNoOverlay;
+            inherit (moduleTests) moduleTest moduleTestNoOverlay completionGuard;
             inherit (moduleTests) moduleTestTemplFreshness;
             pureFunctions = pureFunctionTests;
             inherit containerSmoke;
