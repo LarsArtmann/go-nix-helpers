@@ -446,4 +446,10 @@ nix run .#update-vendor-hash                        # module app: got: -> flake.
 The `update-vendor-hash` app (go-standard, `enableUpdateVendorHashApp`)
 automates the dummy-hash → build → parse `got:` → substitute → re-verify
 sequence and targets the substitution by the OLD hash value, so sibling FOD
-lines are never corrupted.
+lines are never corrupted. It targets a flat `vendorHash` line, an
+externalized `vendorHash = import ./vendorHash.nix` file, or the current
+system's `vendorHashes.<system>` map entry. BuildFlow's `nix-hash-fix` provider
+owns the same repair inside BuildFlow pipelines (`nix-checker` discovers
+`vendorHashes.<system>` entries too); the two coexist without competing
+writers. The canonical CI recipe is the goreleaser-wizard/BuildFlow workflow
+(`buildflow --build-mode full`), not a hand-copied `nix flake check` file.

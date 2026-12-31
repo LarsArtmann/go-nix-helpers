@@ -1,4 +1,11 @@
-# GitHub Actions CI — nix flake check
+# Minimal standalone Nix CI recipe for go-standard consumers. The CANONICAL
+# fleet recipe is the goreleaser-wizard-generated CI workflow: it installs the
+# pinned BuildFlow flake and runs `buildflow --build-mode full` (which owns
+# format, lint, type/check, security and test gates). Prefer
+# `goreleaser-wizard --ci-provider forgejo|dual|github` (or the BuildFlow
+# composite action) when you need the whole gate; use this file only for a
+# flake-only repository. Cross-reference: BuildFlow docs/FORGEJO_ACTIONS.md.
+#
 # Drop into .github/workflows/check.yml
 name: Nix Check
 
@@ -21,12 +28,10 @@ jobs:
         uses: DeterminateSystems/magic-nix-cache-action@v9
 
       - name: Check Flake
-        run: nix flake check --no-build
+        # Builds every emitted check. go-standard emits checks.test only when
+        # enableTestCheck = true (default false), so a disabled test never
+        # fails here; enableTestCheck turns it into a real CI gate.
+        run: nix flake check
 
       - name: Build
         run: nix build .
-
-      - name: Run Tests
-        # Runs the `checks.<system>.test` attribute. Remove the `|| true` if you
-        # want test failures to break CI — recommended once tests are stable.
-        run: nix build .#checks.x86_64-linux.test
