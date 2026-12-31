@@ -102,6 +102,11 @@ below through that section shipped before or with it.
   `buildGoModule` coerces the env value to an int (`lib.toInt`), so that
   assertion was red at HEAD and stopped the run before every assertion after
   it. Read with `toString` now (2026-12-31).
+- `moduleTestTemplFreshness` was red since Dependabot's 2026-12-27 bump: the
+  committed fixture `test-assets/mock-templ-committed/web/home_templ.go`
+  carried templ v0.3.1020's header while the gate regenerates with
+  `pkgs.templ` (v0.3.1118). Regenerated with that generator and committed
+  (2026-12-31); the gate's own ritual, no change to the gate.
 
 ## [0.1.0] - 2026-11-18
 
