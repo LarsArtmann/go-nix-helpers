@@ -213,7 +213,7 @@ jobs:
           use-flakehub: false
 
       - name: Run shellcheck on all scripts
-        run: nix run nixpkgs#shellcheck -- scripts/*.sh
+        run: nix run nixpkgs#shellcheck -- scripts/*.sh modules/*.sh
 
   full-flake-check:
     # workflow_dispatch ONLY: the full-build oracle (containerSmoke included)
