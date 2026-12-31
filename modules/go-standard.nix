@@ -1732,25 +1732,28 @@ in
                   meta.description = "Format the repository tree with treefmt";
                 };
               }
-          // lib.optionalAttrs
-            (cfg.enableUpdateVendorHashApp && goModExists && (cfg.vendorHash != null || cfg.vendorHashes != { }))
-            {
-            update-vendor-hash = lib.mkDefault {
-              type = "app";
-              program = lib.getExe (
-                pkgs.writeShellApplication {
-                  name = "update-vendor-hash";
-                  runtimeInputs = [
-                    pkgs.nix
-                    pkgs.gnused
-                    pkgs.git
-                  ];
-                  text = updateVendorHashScript;
-                }
-              );
-              meta.description = "One-command vendorHash dance: build, parse got:, substitute into flake.nix, re-verify";
-            };
-          }
+          //
+            lib.optionalAttrs
+              (
+                cfg.enableUpdateVendorHashApp && goModExists && (cfg.vendorHash != null || cfg.vendorHashes != { })
+              )
+              {
+                update-vendor-hash = lib.mkDefault {
+                  type = "app";
+                  program = lib.getExe (
+                    pkgs.writeShellApplication {
+                      name = "update-vendor-hash";
+                      runtimeInputs = [
+                        pkgs.nix
+                        pkgs.gnused
+                        pkgs.git
+                      ];
+                      text = updateVendorHashScript;
+                    }
+                  );
+                  meta.description = "One-command vendorHash dance: build, parse got:, substitute into flake.nix, re-verify";
+                };
+              }
           // lib.mapAttrs' (
             name: pkg:
             lib.nameValuePair name {
