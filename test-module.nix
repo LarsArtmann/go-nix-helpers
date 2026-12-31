@@ -1964,12 +1964,15 @@ in
     want "flag style" calls "--completion bash"
     want "flag style" calls "--completion zsh"
     want "flag style" calls "--completion fish"
-    want "flag style" installed "--cmd fake-name --bash "
-    want "flag style" installed "--zsh "
-    want "flag style" installed "--fish "
-    bash_file=$(sed -n 's/^--bash //p' "$COMPLETION_DIR/installed")
-    zsh_file=$(sed -n 's/^--zsh //p' "$COMPLETION_DIR/installed")
-    fish_file=$(sed -n 's/^--fish //p' "$COMPLETION_DIR/installed")
+    # Each recorded line is one argument of installShellCompletion.
+    want "flag style" installed "--cmd"
+    want "flag style" installed "fake-name"
+    want "flag style" installed "--bash"
+    want "flag style" installed "--zsh"
+    want "flag style" installed "--fish"
+    bash_file=$(sed -n '/^--bash$/{n;p}' "$COMPLETION_DIR/installed")
+    zsh_file=$(sed -n '/^--zsh$/{n;p}' "$COMPLETION_DIR/installed")
+    fish_file=$(sed -n '/^--fish$/{n;p}' "$COMPLETION_DIR/installed")
     if cmp -s "$bash_file" "$COMPLETION_DIR/bash" && cmp -s "$zsh_file" "$COMPLETION_DIR/zsh" && cmp -s "$fish_file" "$COMPLETION_DIR/fish"; then
       echo "PASS: flag style installs the scripts unchanged"
     else
@@ -2012,8 +2015,8 @@ in
     printf '%s\n' "$FISH_SCRIPT" > "$COMPLETION_DIR/fish"
     leg "a shell the binary fails on is skipped" --completion 0
     lack "binary failure" installed "--zsh"
-    want "binary failure" installed "--bash "
-    want "binary failure" installed "--fish "
+    want "binary failure" installed "--bash"
+    want "binary failure" installed "--fish"
     want "binary failure" err "no zsh completion is installed"
 
     # 6. a shell the binary answers with nothing is skipped
