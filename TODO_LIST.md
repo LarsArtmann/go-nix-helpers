@@ -20,8 +20,9 @@
 
 ## Medium impact
 
-| # | Task | Status | Effort | Evidence |
-| - | ---- | ------ | ------ | -------- |
+| # | Task                                                                                                                                                                                                                                                                                                                                                                                                                             | Status | Effort | Evidence                                                                                                                    |
+| - | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| 1 | `docsAnnotations` gate 2 is red on two archived reports: `docs/status/archived/2026-08-10_09-23_empirical-l10-and-publicdeps-fix.md` (the table at line 257: 15 of 26 rows struck) and `docs/status/archived/2026-09-24_18-13_smart-defaults-proposal-session-status.md` (the tables at lines 99, 114 and 125): give every CLEAN row of a struck table its verdict. Red since before 2026-12-31 (CI at `6358a44` already failed) | TODO   | S      | `nix build -L .#checks.x86_64-linux.docsAnnotations` ends with `FAIL (gate 2): row uniformity`; its log lists the offenders |
 
 ## Cross-repo (fix lands outside this repo)
 
