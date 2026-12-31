@@ -490,9 +490,10 @@ in
         targets the CURRENTLY configured hash value (baked in at eval
         time), so sibling FODs with different hashes are never touched;
         a value shared by multiple lines is refused rather than guessed.
-        Only emitted when a flat `vendorHash` is set (null vendorHash =
-        committed vendor/, and per-system `vendorHashes` maps are not
-        line-targetable) and a Go module exists.
+        Targets a flat `vendorHash` line, an externalized
+        `vendorHash = import ./vendorHash.nix` file, or the current system's
+        `vendorHashes.<system>` map entry. Emitted whenever `vendorHash` is set
+        or `vendorHashes` is non-empty, and a Go module exists.
       '';
     };
 
@@ -1440,12 +1441,18 @@ in
         # The vendorHash dance, generated with the currently-configured hash
         # baked in: the substitution targets the OLD value, so sibling FODs
         # with different hashes are never collateral damage (the bank-sync
-        # incident class). Only line-targetable for the flat vendorHash
-        # option; per-system vendorHashes maps are refused by omission.
+        # incident class). Targets three forms: a flat vendorHash line, an
+        # externalized `vendorHash = import ./vendorHash.nix` bare hash, and a
+        # per-system `vendorHashes.<system>` map entry for the current system.
         updateVendorHashScript =
           let
             attr = ".#" + cfg.pname;
-            oldHash = cfg.vendorHash;
+            currentSystem = pkgs.stdenv.hostPlatform.system;
+            oldHash =
+              if builtins.hasAttr currentSystem cfg.vendorHashes then
+                cfg.vendorHashes.${currentSystem}
+              else
+                cfg.vendorHash;
           in
           ''
             set -euo pipefail
@@ -1472,13 +1479,39 @@ in
               exit 1
             fi
 
-            COUNT="$(grep -cF "vendorHash = \"$OLD\";" flake.nix || true)"
+            TARGET="flat"
+            TARGET_FILE="flake.nix"
+            SYSTEM=""
+            IMPORT_PATH="$(grep -oE 'vendorHash[[:space:]]*=[[:space:]]*import[[:space:]]+\./[^;]+' flake.nix | head -n1 | sed -E 's/.*import[[:space:]]+//' || true)"
+            if [ -n "$IMPORT_PATH" ]; then
+              TARGET="file"
+              TARGET_FILE="$(printf '%s' "$IMPORT_PATH" | sed 's|^\./||')"
+              COUNT="$(grep -cF "$OLD" "$TARGET_FILE" || true)"
+            else
+              SYSTEM="$(nix eval --raw --impure --expr builtins.currentSystem 2>/dev/null || true)"
+              PER=0
+              if [ -n "$SYSTEM" ]; then
+                PER="$(grep -cE "^[[:space:]]*$SYSTEM[[:space:]]*=[[:space:]]*\"$OLD\";" flake.nix || true)"
+              fi
+              if [ "$PER" = "1" ]; then
+                TARGET="system"
+                COUNT=1
+              else
+                COUNT="$(grep -cF "vendorHash = \"$OLD\";" flake.nix || true)"
+              fi
+            fi
             if [ "$COUNT" != "1" ]; then
-              echo "update-vendor-hash: expected exactly one 'vendorHash = \"$OLD\";' line in flake.nix, found $COUNT — a shared value cannot be auto-targeted. Resolve manually."
+              echo "update-vendor-hash: expected exactly one target for $OLD (flat vendorHash line, external import file, or vendorHashes.$SYSTEM entry), found $COUNT — refusing to guess. Resolve manually."
               exit 1
             fi
 
-            sed -i "s|vendorHash = \"$OLD\";|vendorHash = \"$GOT\";|" flake.nix
+            case "$TARGET" in
+              file) sed -i "s|$OLD|$GOT|g" "$TARGET_FILE" ;;
+              system)
+                sed -i -E "s|^([[:space:]]*$SYSTEM[[:space:]]*=[[:space:]]*)\"$OLD\";|\\1\"$GOT\";|" flake.nix
+                ;;
+              *) sed -i "s|vendorHash = \"$OLD\";|vendorHash = \"$GOT\";|" flake.nix ;;
+            esac
             echo "update-vendor-hash: wrote $GOT — re-building to verify…"
             nix build "$ATTR" --no-link >"$LOG" 2>&1 || {
               echo "update-vendor-hash: verification build still failing:"
@@ -1689,7 +1722,9 @@ in
                   meta.description = "Format the repository tree with treefmt";
                 };
               }
-          // lib.optionalAttrs (cfg.enableUpdateVendorHashApp && goModExists && cfg.vendorHash != null) {
+          // lib.optionalAttrs
+            (cfg.enableUpdateVendorHashApp && goModExists && (cfg.vendorHash != null || cfg.vendorHashes != { }))
+            {
             update-vendor-hash = lib.mkDefault {
               type = "app";
               program = lib.getExe (
