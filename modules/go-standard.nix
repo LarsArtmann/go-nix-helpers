@@ -458,9 +458,12 @@ in
       default = false;
       description = ''
         Install shell completions (bash, zsh, fish) for the default binary.
-        Requires the binary to support `--completion <shell>` subcommand
-        (e.g. cobra, urfave/cli). Emits a build-time warning if the binary
-        doesn't support completions instead of silently doing nothing.
+        Requires the binary to support `--completion <shell>` (e.g. cobra,
+        urfave/cli). Emits a build-time warning if the binary doesn't support
+        completions instead of silently doing nothing. Each script is parsed
+        by the shell that would load it: the build FAILS when the binary
+        answers two shells with the same text (it ignores the shell argument)
+        or when a shell rejects its script.
         See `completionStyle` for cobra-style `completion <shell>` commands.
       '';
     };
@@ -1305,10 +1308,12 @@ in
                 echo "that supports them (cobra, urfave/cli)." >&2
                 echo "=======================================================" >&2
               else
-                installShellCompletion --cmd ${pkgName} \
-                  --bash <(timeout 10 $out/bin/${pkgName} ${completionWord} bash 2>/dev/null || true) \
-                  --zsh <(timeout 10 $out/bin/${pkgName} ${completionWord} zsh 2>/dev/null || true) \
-                  --fish <(timeout 10 $out/bin/${pkgName} ${completionWord} fish 2>/dev/null || true)
+                # Each shell's script is generated, parsed by the shell that
+                # would load it and installed by completions.sh. The build
+                # fails when the binary answers two shells with the same text
+                # (it ignores the shell argument) or a shell rejects its script.
+                source ${./completions.sh}
+                go_standard_install_completions "$out/bin/${pkgName}" "${completionWord}" "${pkgName}"
               fi
             '';
             # A binary package that installed NO Go binaries is always a
@@ -1342,7 +1347,12 @@ in
               postInstall = mergedPostInstall;
               nativeBuildInputs =
                 lib.optionals cfg.enableTempl [ templBin ]
-                ++ lib.optionals cfg.enableCompletions [ pkgs.installShellFiles ]
+                # zsh and fish parse the scripts written for them (completions.sh).
+                ++ lib.optionals cfg.enableCompletions [
+                  pkgs.installShellFiles
+                  pkgs.zsh
+                  pkgs.fish
+                ]
                 ++ combinedConcat.nativeBuildInputs;
               inherit (combinedConcat) buildInputs;
               inherit (combinedConcat) checkInputs;
