@@ -12,9 +12,22 @@ below through that section shipped before or with it.
 
 ### Added
 
-- Nothing yet.
+- `checks.completionGuard` (2026-12-31): runs `modules/completions.sh` the
+  way `postInstall` sources it, against a fake binary, through seven legs
+  (good flag-style and subcommand-style sets installed unchanged; one script
+  for every shell refused; a script its shell rejects refused; a failing, an
+  empty and an all-empty answer skipped). Three planted mutants are red.
 
 ### Changed
+
+- `enableCompletions` fails closed (2026-12-31). `modules/completions.sh`,
+  sourced by the package's `postInstall`, writes each shell's script to a
+  file, parses it with the shell that loads it (`bash -n`, `zsh -f -n`,
+  `fish --no-config -n`; `zsh` and `fish` join `nativeBuildInputs`) and fails
+  the build when the binary answers two shells with the same text or when a
+  shell rejects its script. A shell the binary fails on or answers with
+  nothing is skipped with a warning instead of installing an empty file. The
+  moduleTest assertion count is 243 (was 237).
 
 - 2026-11-19 docs corpus completion: the docs-gates annotate gate drained
   358→0 (ratchet pin `.docs-gates.json` deleted — fleet default 0 is now the
@@ -76,7 +89,19 @@ below through that section shipped before or with it.
 
 ### Fixed
 
-- Nothing yet.
+- `enableCompletions` installed whatever the binary printed (found 2026-12-31).
+  The three scripts were each piped through `|| true` into
+  `installShellCompletion`, so a binary that answered every shell with its
+  bash script installed that script as its zsh and fish completion:
+  projects-management-automation, whose hand-written `completion` command
+  read only a `--shell` flag once the 2026-11-18 T34 sweep switched it to
+  `completionStyle = "subcommand"`, and fish printed `Unexpected ')' found,
+  expecting '}'` at every start for six weeks. The installer now parses each
+  script with its own shell and fails the build (see Changed).
+- moduleTest compared `CGO_ENABLED` with the string `"0"`; nixpkgs'
+  `buildGoModule` coerces the env value to an int (`lib.toInt`), so that
+  assertion was red at HEAD and stopped the run before every assertion after
+  it. Read with `toString` now (2026-12-31).
 
 ## [0.1.0] - 2026-11-18
 

@@ -43,7 +43,7 @@ Make the module trustworthy enough that a consumer can adopt it without manual e
 
 Shipped here: property tests for `repoName`/`stripVersionSuffix`/`newestGoAttrName`
 (`checks.pureFunctions`, 72 checks), behavioral module tests proving option
-values reach `buildGoModule` (`checks.moduleTest`, 237 assertions), structural
+values reach `buildGoModule` (`checks.moduleTest`, 243 assertions), structural
 output checks, template eval check, `generate-flake.sh` smoke tests in CI, the
 old-nixpkgs pinned matrix job, and `checks.containerSmoke` exercising the real
 nix2container backend end-to-end.

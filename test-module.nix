@@ -1114,18 +1114,14 @@ let
         pkg = completionsCfg.packages.default;
         postInstall = pkg.postInstall or pkg.drvAttrs.postInstall or "";
       in
-      lib.hasInfix
-        "go_standard_install_completions \"$out/bin/test-project\" \"--completion\" \"test-project\""
-        postInstall
+      lib.hasInfix "go_standard_install_completions \"$out/bin/test-project\" \"--completion\" \"test-project\"" postInstall
     ) "installer call in postInstall")
     (assertCheck "subcommand completionStyle hands its word to the installer" (
       let
         pkg = cobraCompletionsCfg.packages.default;
         postInstall = pkg.postInstall or pkg.drvAttrs.postInstall or "";
       in
-      lib.hasInfix
-        "go_standard_install_completions \"$out/bin/test-project\" \"completion\" \"test-project\""
-        postInstall
+      lib.hasInfix "go_standard_install_completions \"$out/bin/test-project\" \"completion\" \"test-project\"" postInstall
     ) "completion word in the installer call")
     (assertCheck "enableCompletions: zsh and fish parse on the builder PATH" (
       let
@@ -1909,142 +1905,144 @@ in
         cat "$COMPLETION_DIR/$2"
       '';
     in
-    pkgs.runCommand "test-module-completion-guard" {
-      nativeBuildInputs = [
-        pkgs.zsh
-        pkgs.fish
-        pkgs.diffutils
-      ];
-    } ''
-    set -u
-    installShellCompletion() { printf '%s\n' "$@" >> "$COMPLETION_DIR/installed"; }
-    source ${./modules/completions.sh}
+    pkgs.runCommand "test-module-completion-guard"
+      {
+        nativeBuildInputs = [
+          pkgs.zsh
+          pkgs.fish
+          pkgs.diffutils
+        ];
+      }
+      ''
+        set -u
+        installShellCompletion() { printf '%s\n' "$@" >> "$COMPLETION_DIR/installed"; }
+        source ${./modules/completions.sh}
 
-    FAKE="${completionFake}"
-    export COMPLETION_DIR
+        FAKE="${completionFake}"
+        export COMPLETION_DIR
 
-    # leg NAME WORD EXPECTED_RC: the installer on the files of this directory.
-    leg() {
-      rc=0
-      go_standard_install_completions "$FAKE" "$2" fake-name > "$COMPLETION_DIR/out" 2> "$COMPLETION_DIR/err" || rc=$?
-      if [ "$rc" != "$3" ]; then
-        echo "FAIL: $1 — expected rc $3, got $rc" >&2
-        cat "$COMPLETION_DIR/err" >&2
-        exit 1
-      fi
-      echo "PASS: $1 (rc $rc)"
-    }
-    # want NAME FILE TEXT / lack NAME FILE TEXT: FILE of this directory.
-    want() {
-      if ! grep -qF -- "$3" "$COMPLETION_DIR/$2"; then
-        echo "FAIL: $1 — $2 lacks: $3" >&2
-        exit 1
-      fi
-      echo "PASS: $1"
-    }
-    lack() {
-      if grep -qF -- "$3" "$COMPLETION_DIR/$2" 2>/dev/null; then
-        echo "FAIL: $1 — $2 names: $3" >&2
-        exit 1
-      fi
-      echo "PASS: $1"
-    }
+        # leg NAME WORD EXPECTED_RC: the installer on the files of this directory.
+        leg() {
+          rc=0
+          go_standard_install_completions "$FAKE" "$2" fake-name > "$COMPLETION_DIR/out" 2> "$COMPLETION_DIR/err" || rc=$?
+          if [ "$rc" != "$3" ]; then
+            echo "FAIL: $1 — expected rc $3, got $rc" >&2
+            cat "$COMPLETION_DIR/err" >&2
+            exit 1
+          fi
+          echo "PASS: $1 (rc $rc)"
+        }
+        # want NAME FILE TEXT / lack NAME FILE TEXT: FILE of this directory.
+        want() {
+          if ! grep -qF -- "$3" "$COMPLETION_DIR/$2"; then
+            echo "FAIL: $1 — $2 lacks: $3" >&2
+            exit 1
+          fi
+          echo "PASS: $1"
+        }
+        lack() {
+          if grep -qF -- "$3" "$COMPLETION_DIR/$2" 2>/dev/null; then
+            echo "FAIL: $1 — $2 names: $3" >&2
+            exit 1
+          fi
+          echo "PASS: $1"
+        }
 
-    BASH_SCRIPT='_fake() { COMPREPLY=(one two); }; complete -F _fake fake-name'
-    ZSH_SCRIPT='#compdef fake-name
-    _fake() { _arguments "1:word:(one two)" }'
-    FISH_SCRIPT='complete -c fake-name -a one two'
+        BASH_SCRIPT='_fake() { COMPREPLY=(one two); }; complete -F _fake fake-name'
+        ZSH_SCRIPT='#compdef fake-name
+        _fake() { _arguments "1:word:(one two)" }'
+        FISH_SCRIPT='complete -c fake-name -a one two'
 
-    # 1. flag style: three distinct scripts, each installed under its shell
-    COMPLETION_DIR=$(mktemp -d)
-    printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
-    printf '%s\n' "$ZSH_SCRIPT" > "$COMPLETION_DIR/zsh"
-    printf '%s\n' "$FISH_SCRIPT" > "$COMPLETION_DIR/fish"
-    leg "flag style installs a good set" --completion 0
-    want "flag style" calls "--completion bash"
-    want "flag style" calls "--completion zsh"
-    want "flag style" calls "--completion fish"
-    # Each recorded line is one argument of installShellCompletion.
-    want "flag style" installed "--cmd"
-    want "flag style" installed "fake-name"
-    want "flag style" installed "--bash"
-    want "flag style" installed "--zsh"
-    want "flag style" installed "--fish"
-    bash_file=$(sed -n '/^--bash$/{n;p}' "$COMPLETION_DIR/installed")
-    zsh_file=$(sed -n '/^--zsh$/{n;p}' "$COMPLETION_DIR/installed")
-    fish_file=$(sed -n '/^--fish$/{n;p}' "$COMPLETION_DIR/installed")
-    if cmp -s "$bash_file" "$COMPLETION_DIR/bash" && cmp -s "$zsh_file" "$COMPLETION_DIR/zsh" && cmp -s "$fish_file" "$COMPLETION_DIR/fish"; then
-      echo "PASS: flag style installs the scripts unchanged"
-    else
-      echo "FAIL: an installed script differs from the one the binary wrote" >&2
-      exit 1
-    fi
+        # 1. flag style: three distinct scripts, each installed under its shell
+        COMPLETION_DIR=$(mktemp -d)
+        printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
+        printf '%s\n' "$ZSH_SCRIPT" > "$COMPLETION_DIR/zsh"
+        printf '%s\n' "$FISH_SCRIPT" > "$COMPLETION_DIR/fish"
+        leg "flag style installs a good set" --completion 0
+        want "flag style" calls "--completion bash"
+        want "flag style" calls "--completion zsh"
+        want "flag style" calls "--completion fish"
+        # Each recorded line is one argument of installShellCompletion.
+        want "flag style" installed "--cmd"
+        want "flag style" installed "fake-name"
+        want "flag style" installed "--bash"
+        want "flag style" installed "--zsh"
+        want "flag style" installed "--fish"
+        bash_file=$(sed -n '/^--bash$/{n;p}' "$COMPLETION_DIR/installed")
+        zsh_file=$(sed -n '/^--zsh$/{n;p}' "$COMPLETION_DIR/installed")
+        fish_file=$(sed -n '/^--fish$/{n;p}' "$COMPLETION_DIR/installed")
+        if cmp -s "$bash_file" "$COMPLETION_DIR/bash" && cmp -s "$zsh_file" "$COMPLETION_DIR/zsh" && cmp -s "$fish_file" "$COMPLETION_DIR/fish"; then
+          echo "PASS: flag style installs the scripts unchanged"
+        else
+          echo "FAIL: an installed script differs from the one the binary wrote" >&2
+          exit 1
+        fi
 
-    # 2. subcommand style: the word is passed as its own argument
-    COMPLETION_DIR=$(mktemp -d)
-    printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
-    printf '%s\n' "$ZSH_SCRIPT" > "$COMPLETION_DIR/zsh"
-    printf '%s\n' "$FISH_SCRIPT" > "$COMPLETION_DIR/fish"
-    leg "subcommand style installs a good set" completion 0
-    want "subcommand style" calls "completion fish"
-    lack "subcommand style" calls "--completion"
+        # 2. subcommand style: the word is passed as its own argument
+        COMPLETION_DIR=$(mktemp -d)
+        printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
+        printf '%s\n' "$ZSH_SCRIPT" > "$COMPLETION_DIR/zsh"
+        printf '%s\n' "$FISH_SCRIPT" > "$COMPLETION_DIR/fish"
+        leg "subcommand style installs a good set" completion 0
+        want "subcommand style" calls "completion fish"
+        lack "subcommand style" calls "--completion"
 
-    # 3. one script for every shell: the build fails, nothing is installed
-    COMPLETION_DIR=$(mktemp -d)
-    printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
-    printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/zsh"
-    printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/fish"
-    leg "one script for every shell fails the build" --completion 1
-    want "identical scripts" err "with the same text, so"
-    want "identical scripts" err "ignores the shell name"
-    lack "identical scripts" installed "--cmd"
+        # 3. one script for every shell: the build fails, nothing is installed
+        COMPLETION_DIR=$(mktemp -d)
+        printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
+        printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/zsh"
+        printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/fish"
+        leg "one script for every shell fails the build" --completion 1
+        want "identical scripts" err "with the same text, so"
+        want "identical scripts" err "ignores the shell name"
+        lack "identical scripts" installed "--cmd"
 
-    # 4. a script its own shell rejects: the build fails, nothing is installed
-    #    (a bash case statement that is no copy of the bash script)
-    COMPLETION_DIR=$(mktemp -d)
-    printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
-    printf '%s\n' "$ZSH_SCRIPT" > "$COMPLETION_DIR/zsh"
-    printf 'case "$x" in\n    git)\n        echo one ;;\nesac\n' > "$COMPLETION_DIR/fish"
-    leg "a script its shell rejects fails the build" --completion 1
-    want "rejected script" err "wrote a script fish rejects:"
-    want "rejected script" err "Fix the binary's fish completion"
-    lack "rejected script" installed "--cmd"
+        # 4. a script its own shell rejects: the build fails, nothing is installed
+        #    (a bash case statement that is no copy of the bash script)
+        COMPLETION_DIR=$(mktemp -d)
+        printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
+        printf '%s\n' "$ZSH_SCRIPT" > "$COMPLETION_DIR/zsh"
+        printf 'case "$x" in\n    git)\n        echo one ;;\nesac\n' > "$COMPLETION_DIR/fish"
+        leg "a script its shell rejects fails the build" --completion 1
+        want "rejected script" err "wrote a script fish rejects:"
+        want "rejected script" err "Fix the binary's fish completion"
+        lack "rejected script" installed "--cmd"
 
-    # 5. a shell the binary fails on is skipped with a warning
-    COMPLETION_DIR=$(mktemp -d)
-    printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
-    printf '%s\n' "$FISH_SCRIPT" > "$COMPLETION_DIR/fish"
-    leg "a shell the binary fails on is skipped" --completion 0
-    lack "binary failure" installed "--zsh"
-    want "binary failure" installed "--bash"
-    want "binary failure" installed "--fish"
-    want "binary failure" err "no zsh completion is installed"
+        # 5. a shell the binary fails on is skipped with a warning
+        COMPLETION_DIR=$(mktemp -d)
+        printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
+        printf '%s\n' "$FISH_SCRIPT" > "$COMPLETION_DIR/fish"
+        leg "a shell the binary fails on is skipped" --completion 0
+        lack "binary failure" installed "--zsh"
+        want "binary failure" installed "--bash"
+        want "binary failure" installed "--fish"
+        want "binary failure" err "no zsh completion is installed"
 
-    # 6. a shell the binary answers with nothing is skipped
-    COMPLETION_DIR=$(mktemp -d)
-    printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
-    printf '%s\n' "$ZSH_SCRIPT" > "$COMPLETION_DIR/zsh"
-    : > "$COMPLETION_DIR/fish"
-    leg "a shell answered with nothing is skipped" --completion 0
-    lack "empty answer" installed "--fish"
-    want "empty answer" err "printed nothing"
+        # 6. a shell the binary answers with nothing is skipped
+        COMPLETION_DIR=$(mktemp -d)
+        printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/bash"
+        printf '%s\n' "$ZSH_SCRIPT" > "$COMPLETION_DIR/zsh"
+        : > "$COMPLETION_DIR/fish"
+        leg "a shell answered with nothing is skipped" --completion 0
+        lack "empty answer" installed "--fish"
+        want "empty answer" err "printed nothing"
 
-    # 7. nothing for any shell installs nothing
-    COMPLETION_DIR=$(mktemp -d)
-    : > "$COMPLETION_DIR/bash"
-    : > "$COMPLETION_DIR/zsh"
-    : > "$COMPLETION_DIR/fish"
-    leg "nothing for any shell installs nothing" --completion 0
-    lack "nothing at all" installed "--cmd"
-    want "nothing at all" err "no script for any shell"
+        # 7. nothing for any shell installs nothing
+        COMPLETION_DIR=$(mktemp -d)
+        : > "$COMPLETION_DIR/bash"
+        : > "$COMPLETION_DIR/zsh"
+        : > "$COMPLETION_DIR/fish"
+        leg "nothing for any shell installs nothing" --completion 0
+        lack "nothing at all" installed "--cmd"
+        want "nothing at all" err "no script for any shell"
 
-    echo ""
-    echo "==========================================="
-    echo "COMPLETION GUARD PASSED"
-    echo "==========================================="
+        echo ""
+        echo "==========================================="
+        echo "COMPLETION GUARD PASSED"
+        echo "==========================================="
 
-    mkdir $out
-  '';
+        mkdir $out
+      '';
 
   # Test enableOverlay=false removes overlay
   moduleTestNoOverlay =
