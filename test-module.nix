@@ -1995,7 +1995,7 @@ in
     printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/zsh"
     printf '%s\n' "$BASH_SCRIPT" > "$COMPLETION_DIR/fish"
     leg "one script for every shell fails the build" --completion 1
-    want "identical scripts" err "same completion script"
+    want "identical scripts" err "with the same text, so"
     want "identical scripts" err "ignores the shell name"
     lack "identical scripts" installed "--cmd"
 
