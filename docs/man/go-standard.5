@@ -194,7 +194,10 @@ treefmt-nix bumps (upstream 0ba5d672 flipped to tab indent + no simplify).
 Override via your own treefmt block if needed.
 .TP
 .BR enableCompletions " (bool, default: false)"
-Install shell completions for the default binary.
+Install shell completions (bash, zsh, fish) for the default binary.
+Each script is parsed by the shell that would load it: the build fails
+when the binary answers two shells with the same text or when a shell
+rejects its script. A shell the binary fails on is skipped with a warning.
 .TP
 .BR completionStyle " (enum flag|subcommand, default: flag)"
 How the binary exposes completions (used with enableCompletions): "flag"

@@ -244,31 +244,25 @@ used `proxyVendor = true`, the vendor hash **will change** after migration.
 **Fix:** Run `nix build .#default` once after migration. Copy the `got:`
 hash from the mismatch error and update `vendorHash`.
 
-### Cobra completions (not urfave/cli)
+### Cobra completions
 
-The module's `enableCompletions` calls `binary --completion bash` (urfave/cli
-style). Cobra uses `binary completion bash` (subcommand style). If your CLI
-uses Cobra:
+Cobra exposes completions as a subcommand (`myapp completion bash`), urfave/cli
+as a flag (`myapp --completion bash`, the module's default). For Cobra, keep
+`enableCompletions` on and switch the style:
 
 ```nix
 go-standard = {
-  enableCompletions = false;  # disable module's completion logic
-};
-
-perSystem = { config, pkgs, ... }: {
-  # Custom postInstall for cobra-style completions
-  packages.default = pkgs.lib.mkForce (
-    config.packages.default.overrideAttrs (old: {
-      postInstall = (old.postInstall or "") + ''
-        installShellCompletion --cmd myapp \
-          --bash <($out/bin/myapp completion bash) \
-          --zsh <($out/bin/myapp completion zsh) \
-          --fish <($out/bin/myapp completion fish)
-      '';
-    })
-  );
+  enableCompletions = true;
+  completionStyle = "subcommand";
 };
 ```
+
+Do not hand-roll `installShellCompletion --bash <($out/bin/myapp completion bash || true)`
+in a `postInstall`. The module's installer (`modules/completions.sh`) parses each
+script with the shell that loads it and fails the build when the binary answers
+two shells with the same text; a hand-rolled hook installs whatever comes out.
+That is how projects-management-automation shipped its bash script as its fish
+completion for six weeks.
 
 ### requireDeps for sub-module version pins
 
