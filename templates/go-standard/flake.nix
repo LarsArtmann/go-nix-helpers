@@ -20,6 +20,8 @@
     };
 
     # Optional: private deps (must be `flake = false`)
+    # `deps` is `attrsOf path`: a flake=true input is an attrset and fails the
+    # type check, so every dep input carries `flake = false`.
     # go-cqrs-lite = {
     #   url = "git+ssh://git@github.com/LarsArtmann/go-cqrs-lite?ref=master";
     #   flake = false;
