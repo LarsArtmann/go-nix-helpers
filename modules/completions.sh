@@ -23,7 +23,7 @@ go_standard_install_completions() {
   dir="$(mktemp -d)"
 
   for shell in bash zsh fish; do
-    if timeout 10 "$binary" "$word" "$shell" > "$dir/$shell.out" 2> "$dir/$shell.err"; then
+    if timeout 10 "$binary" "$word" "$shell" >"$dir/$shell.out" 2>"$dir/$shell.err"; then
       if [ -s "$dir/$shell.out" ]; then
         mv "$dir/$shell.out" "$dir/$shell"
       else
@@ -38,10 +38,10 @@ go_standard_install_completions() {
   for shell in bash zsh fish; do
     for other in bash zsh fish; do
       if
-        [[ "$shell" < "$other" ]] &&
+        [[ $shell < $other ]] &&
           [ -s "$dir/$shell" ] &&
           [ -s "$dir/$other" ] &&
-          [ "$(sha256sum < "$dir/$shell")" = "$(sha256sum < "$dir/$other")" ]
+          [ "$(sha256sum <"$dir/$shell")" = "$(sha256sum <"$dir/$other")" ]
       then
         echo "" >&2
         echo "=======================================================" >&2
@@ -60,9 +60,9 @@ go_standard_install_completions() {
 
   for shell in bash zsh fish; do
     if [ -s "$dir/$shell" ]; then
-      if ! command -v "$shell" > /dev/null 2>&1; then
+      if ! command -v "$shell" >/dev/null 2>&1; then
         echo "go-standard: $shell is not on PATH; the $shell script is installed unparsed." >&2
-      elif ! _go_standard_completion_parses "$shell" "$dir/$shell" > "$dir/$shell.parse" 2>&1; then
+      elif ! _go_standard_completion_parses "$shell" "$dir/$shell" >"$dir/$shell.parse" 2>&1; then
         echo "" >&2
         echo "=======================================================" >&2
         echo "go-standard: $name $word $shell wrote a script $shell rejects:" >&2
@@ -95,8 +95,8 @@ go_standard_install_completions() {
 # FILE accepts its syntax (exit status only).
 _go_standard_completion_parses() {
   case "$1" in
-    bash) bash -n "$2" ;;
-    zsh) zsh -f -n "$2" ;;
-    fish) fish --no-config -n "$2" ;;
+  bash) bash -n "$2" ;;
+  zsh) zsh -f -n "$2" ;;
+  fish) fish --no-config -n "$2" ;;
   esac
 }
