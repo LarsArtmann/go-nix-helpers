@@ -45,8 +45,8 @@ go_standard_install_completions() {
       then
         echo "" >&2
         echo "=======================================================" >&2
-        echo "go-standard: $name answers $shell and $other with the same completion" >&2
-        echo "script, so it ignores the shell name passed after '$word'." >&2
+        echo "go-standard: $name answers $shell and $other with the same text, so" >&2
+        echo "it ignores the shell name passed after '$word'." >&2
         echo "A file one shell cannot load is what gets installed then: a" >&2
         echo "bash script in fish's directory fails at every fish start." >&2
         echo "No completion was installed." >&2
